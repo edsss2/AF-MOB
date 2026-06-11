@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "254038881462",
+    "project_id": "af-mob",
+    "storage_bucket": "af-mob.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:254038881462:android:69e75f323f6845d7a82217",
+        "android_client_info": {
+          "package_name": "com.example.af"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDCdb_EIyqKz2SRTTZvWRzfY-CycvkxmxU"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

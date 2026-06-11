@@ -5,7 +5,11 @@ import android.content.pm.PackageManager;
 import android.location.Location;
 import android.os.Bundle;
 import android.util.Log;
+import android.view.View;
+import android.widget.ArrayAdapter;
 import android.widget.Button;
+import android.widget.EditText;
+import android.widget.Spinner;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -26,9 +30,13 @@ import com.example.af.consumoapi.RetrofitClient;
 import com.example.af.dto.NominatimResponse;
 import com.example.af.dto.OverpassElement;
 import com.example.af.dto.OverpassResponse;
+import com.example.af.dto.PontoSalvo;
 import com.google.android.gms.location.FusedLocationProviderClient;
 import com.google.android.gms.location.LocationServices;
+import com.google.firebase.firestore.FirebaseFirestore;
+import com.google.firebase.firestore.QueryDocumentSnapshot;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
@@ -38,14 +46,21 @@ import retrofit2.Response;
 
 public class MainActivity extends AppCompatActivity {
 
-    private TextView tvRua, tvBairro, tvCidade, tvEstado, tvCep;
-    private Button btnBuscarLocais;
+    private FirebaseFirestore db;
+
+
+    private TextView txtRua, txtBairro, txtCidade, txtEstado, txtCep, txtCoordenadasPoi;
+    private Spinner spnCategoria;
+    private EditText edtObservacao;
+    private Button btnBuscarProximos, btnBuscarSalvos, btnSalvar;
     private RecyclerView rvPontosInteresse;
 
-    private FusedLocationProviderClient fusorLocalizacao;
+    private PontoSalvo localSelecionado = null;
 
+    private FusedLocationProviderClient fusorLocalizacao;
     private double latitudeAtual = 0.0;
     private double longitudeAtual = 0.0;
+
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -57,23 +72,40 @@ public class MainActivity extends AppCompatActivity {
             v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom);
             return insets;
         });
+        db = FirebaseFirestore.getInstance();
 
-        tvRua = findViewById(R.id.tvRua);
-        tvBairro = findViewById(R.id.tvBairro);
-        tvCidade = findViewById(R.id.tvCidade);
-        tvEstado = findViewById(R.id.tvEstado);
-        tvCep = findViewById(R.id.tvCep);
-        btnBuscarLocais = findViewById(R.id.btnBuscarLocais);
+        txtRua = findViewById(R.id.tvRua);
+        txtBairro = findViewById(R.id.tvBairro);
+        txtCidade = findViewById(R.id.tvCidade);
+        txtEstado = findViewById(R.id.tvEstado);
+        txtCep = findViewById(R.id.tvCep);
+
+        txtCoordenadasPoi = findViewById(R.id.tvCoordenadasPoi);
+        spnCategoria = findViewById(R.id.spinnerCategoria);
+        edtObservacao = findViewById(R.id.etObservacao);
+
+        btnBuscarProximos = findViewById(R.id.btnBuscarProximos);
+        btnBuscarSalvos = findViewById(R.id.btnBuscarSalvos);
+        btnSalvar = findViewById(R.id.btnSalvar);
         rvPontosInteresse = findViewById(R.id.rvPontosInteresse);
 
+        preencherSpinner();
         fusorLocalizacao = LocationServices.getFusedLocationProviderClient(this);
 
-        btnBuscarLocais.setEnabled(false);
-
+        btnBuscarProximos.setEnabled(false);
         verificarPermissoesDoSistema();
 
-        btnBuscarLocais.setOnClickListener(v -> {
+
+        btnBuscarProximos.setOnClickListener(v -> {
             buscarPontosDeInteresseProximos();
+        });
+
+        btnBuscarSalvos.setOnClickListener(v -> {
+            buscarLocaisSalvosNoFirebase();
+        });
+
+        btnSalvar.setOnClickListener(v -> {
+            salvar();
         });
     }
 
@@ -99,9 +131,8 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void fluxoPermissaoConcedida() {
-        // Mantivemos a sua estrutura visual limpa aqui
-        btnBuscarLocais.setEnabled(true);
-        tvRua.setText("Rua: Buscando sua localização...");
+        btnBuscarProximos.setEnabled(true);
+        txtRua.setText("Rua: Buscando sua localização...");
 
         capturarCoordenadasGps();
     }
@@ -121,7 +152,7 @@ public class MainActivity extends AppCompatActivity {
                 buscarEnderecoNaApi(latitudeAtual, longitudeAtual);
 
             } else {
-                tvRua.setText("Rua: Não foi possível obter o GPS.");
+                txtRua.setText("Rua: Não foi possível obter o GPS.");
                 Toast.makeText(MainActivity.this, "Por favor, ative o GPS do seu aparelho.", Toast.LENGTH_LONG).show();
             }
         });
@@ -137,17 +168,16 @@ public class MainActivity extends AppCompatActivity {
                 if (response.isSuccessful() && response.body() != null) {
                     NominatimResponse dadosApi = response.body();
 
-                    // PROTEÇÃO CONTRA O CRASH: Verifica se a API realmente encontrou um endereço válido
                     if (dadosApi.address != null) {
-                        tvRua.setText("Rua: " + (dadosApi.address.rua != null ? dadosApi.address.rua : "Não disponível"));
-                        tvBairro.setText("Bairro: " + (dadosApi.address.bairro != null ? dadosApi.address.bairro : "Não disponível"));
-                        tvCidade.setText("Cidade: " + (dadosApi.address.cidade != null ? dadosApi.address.cidade : "Não disponível"));
-                        tvEstado.setText("Estado: " + (dadosApi.address.estado != null ? dadosApi.address.estado : "—"));
-                        tvCep.setText("CEP: " + (dadosApi.address.cep != null ? dadosApi.address.cep : "—"));
+                        txtRua.setText("Rua: " + (dadosApi.address.rua != null ? dadosApi.address.rua : "Não disponível"));
+                        txtBairro.setText("Bairro: " + (dadosApi.address.bairro != null ? dadosApi.address.bairro : "Não disponível"));
+                        txtCidade.setText("Cidade: " + (dadosApi.address.cidade != null ? dadosApi.address.cidade : "Não disponível"));
+                        txtEstado.setText("Estado: " + (dadosApi.address.estado != null ? dadosApi.address.estado : "—"));
+                        txtCep.setText("CEP: " + (dadosApi.address.cep != null ? dadosApi.address.cep : "—"));
 
-                        btnBuscarLocais.setEnabled(true);
+                        btnBuscarProximos.setEnabled(true);
                     } else {
-                        tvRua.setText("Rua: Endereço não encontrado.");
+                        txtRua.setText("Rua: Endereço não encontrado.");
                         Log.w("Main", "A API respondeu, mas não encontrou um endereço válido.");
                     }
                 }
@@ -157,7 +187,7 @@ public class MainActivity extends AppCompatActivity {
             public void onFailure(Call<NominatimResponse> call, Throwable t) {
                 Log.e("Main", "Falha na requisição de rede: " + t.getMessage());
                 Toast.makeText(MainActivity.this, "Falha de rede ao buscar endereço.", Toast.LENGTH_LONG).show();
-                tvBairro.setText("Bairro: Erro de conexão.");
+                txtBairro.setText("Bairro: Erro de conexão.");
             }
         });
     }
@@ -165,26 +195,22 @@ public class MainActivity extends AppCompatActivity {
     private void fluxoPermissaoNegada() {
         Toast.makeText(this, "A permissão é necessária para o funcionamento do app.", Toast.LENGTH_LONG).show();
 
-        tvRua.setText("Rua: Permissão de localização negada.");
-        tvBairro.setText("Bairro: Permissão de localização negada.");
-        tvCidade.setText("Cidade: Permissão de localização negada.");
-        tvEstado.setText("Estado: —");
-        tvCep.setText("CEP: —");
+        txtRua.setText("Rua: Permissão de localização negada.");
+        txtBairro.setText("Bairro: Permissão de localização negada.");
+        txtCidade.setText("Cidade: Permissão de localização negada.");
+        txtEstado.setText("Estado: —");
+        txtCep.setText("CEP: —");
 
-        btnBuscarLocais.setEnabled(false);
+        btnBuscarProximos.setEnabled(false);
     }
 
 
     private void buscarPontosDeInteresseProximos() {
-        // Exemplo fixo: Vamos buscar Farmácias. Depois você pode ligar isso a um Spinner ou Botões.
-        String categoria = "Farmácia";
-        String tagOpenStreetMap = "[\"amenity\"=\"pharmacy\"]";
+        CategoriaLocal categoriaSelecionada = (CategoriaLocal) spnCategoria.getSelectedItem();
 
-        Toast.makeText(this, "Buscando " + categoria + "s...", Toast.LENGTH_SHORT).show();
-
-        // Raio de 2000m (2km)
         String query = "[out:json];" +
-                "node(around:2000," + latitudeAtual + "," + longitudeAtual + ")" + tagOpenStreetMap + ";" +
+                "node(around:2000," + latitudeAtual + "," + longitudeAtual + ")" +
+                categoriaSelecionada.getTagOverpass() + ";" +
                 "out 20;";
 
         OverpassService service = RetrofitClient.getOverpassInstance().create(OverpassService.class);
@@ -194,27 +220,45 @@ public class MainActivity extends AppCompatActivity {
             @Override
             public void onResponse(Call<OverpassResponse> call, Response<OverpassResponse> response) {
                 if (response.isSuccessful() && response.body() != null) {
-                    List<OverpassElement> locais = response.body().elements;
+                    List<OverpassElement> locaisAPI = response.body().elements;
 
-                    if (locais == null || locais.isEmpty()) {
-                        Toast.makeText(MainActivity.this, "Nenhuma " + categoria + " encontrada.", Toast.LENGTH_SHORT).show();
+                    if (locaisAPI == null || locaisAPI.isEmpty()) {
+                        Toast.makeText(MainActivity.this, "Nenhuma " + categoriaSelecionada.getNomeExibicao() + " encontrada.", Toast.LENGTH_SHORT).show();
                         return;
                     }
 
-                    // 1. Calcula a distância matemática para cada local encontrado
-                    for (OverpassElement local : locais) {
-                        float[] resultadoMetros = new float[1];
-                        Location.distanceBetween(latitudeAtual, longitudeAtual, local.lat, local.lon, resultadoMetros);
+                    List<PontoSalvo> listaConvertida = new java.util.ArrayList<>();
 
-                        local.distanciaKm = resultadoMetros[0] / 1000.0;
-                        local.categoriaExibicao = categoria;
+                    for (OverpassElement element : locaisAPI) {
+                        PontoSalvo ponto = new PontoSalvo(
+                                element.getNome(),
+                                categoriaSelecionada.getNomeExibicao(),
+                                element.lat,
+                                element.lon,
+                                ""
+                        );
+                        listaConvertida.add(ponto);
                     }
 
-                    // 2. Ordena a lista do mais perto para o mais longe
-                    Collections.sort(locais, (l1, l2) -> Double.compare(l1.distanciaKm, l2.distanciaKm));
+                    LocaisAdapter adapter = new LocaisAdapter(listaConvertida, new LocaisAdapter.OnItemClickListener() {
+                        //Clique curto
+                        @Override
+                        public void onItemClick(PontoSalvo local) {
+                            preencherCamposComLocal(local);
+                        }
 
-                    // 3. Exibe na tela
-                    LocaisAdapter adapter = new LocaisAdapter(locais);
+                        //Clique longo
+                        @Override
+                        public void onItemLongClick(PontoSalvo local) {
+                            //Só exclui no caso de ser um elemento do firebase
+                            if (local.idFirebase != null) {
+                                excluirDoFirebase(local);
+                            } else {
+                                Toast.makeText(MainActivity.this, "Este local é da busca.", Toast.LENGTH_SHORT).show();
+                            }
+                        }
+                    });
+
                     rvPontosInteresse.setLayoutManager(new LinearLayoutManager(MainActivity.this));
                     rvPontosInteresse.setAdapter(adapter);
                 }
@@ -226,5 +270,133 @@ public class MainActivity extends AppCompatActivity {
                 Toast.makeText(MainActivity.this, "Erro ao buscar locais.", Toast.LENGTH_SHORT).show();
             }
         });
+    }
+
+    private void preencherSpinner() {
+        ArrayAdapter<CategoriaLocal> adapterSpinner = new ArrayAdapter<>(
+                this,
+                android.R.layout.simple_spinner_dropdown_item,
+                CategoriaLocal.values()
+        );
+        spnCategoria.setAdapter(adapterSpinner);
+    }
+
+    public void salvar() {
+        if (localSelecionado == null) {
+            Toast.makeText(this, "Selecione um local na lista primeiro.", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        String obs = edtObservacao.getText().toString().trim();
+        if (obs.isEmpty()) {
+            edtObservacao.setError("A observação é obrigatória!");
+            return;
+        }
+
+        localSelecionado.observacoes = obs;
+        CategoriaLocal catSelecionada = (CategoriaLocal) spnCategoria.getSelectedItem();
+        localSelecionado.categoria = catSelecionada.getNomeExibicao();
+
+        if (localSelecionado.idFirebase == null) {
+            db.collection("pontosInteresse")
+                    .add(localSelecionado)
+                    .addOnSuccessListener(documentReference -> {
+                        Toast.makeText(MainActivity.this, "Salvo com sucesso!", Toast.LENGTH_SHORT).show();
+                        localSelecionado.idFirebase = documentReference.getId();
+                    })
+                    .addOnFailureListener(e -> {
+                        Toast.makeText(MainActivity.this, "Erro ao salvar no banco.", Toast.LENGTH_SHORT).show();
+                        Log.e("Firebase", "Erro: ", e);
+                    });
+        } else {
+            db.collection("pontosInteresse").document(localSelecionado.idFirebase)
+                    .set(localSelecionado)
+                    .addOnSuccessListener(aVoid -> Toast.makeText(MainActivity.this, "Local atualizado com sucesso!", Toast.LENGTH_SHORT).show())
+                    .addOnFailureListener(e -> Toast.makeText(MainActivity.this, "Erro ao atualizar.", Toast.LENGTH_SHORT).show());
+        }
+    }
+
+    private void preencherCamposComLocal(PontoSalvo local) {
+        localSelecionado = local;
+
+        txtCoordenadasPoi.setText("Coordenadas: Lat " + local.latitude + " | Lon " + local.longitude);
+        edtObservacao.setText(local.observacoes != null ? local.observacoes : "");
+
+        for (int i = 0; i < spnCategoria.getCount(); i++) {
+            CategoriaLocal cat = (CategoriaLocal) spnCategoria.getItemAtPosition(i);
+            if (cat.getNomeExibicao().equals(local.categoria)) {
+                spnCategoria.setSelection(i);
+                break;
+            }
+        }
+    }
+
+    private void buscarLocaisSalvosNoFirebase() {
+        CategoriaLocal categoriaSelecionada = (CategoriaLocal) spnCategoria.getSelectedItem();
+        String nomeCategoria = categoriaSelecionada.getNomeExibicao();
+
+        Toast.makeText(this, "Buscando " + nomeCategoria + "s salvos...", Toast.LENGTH_SHORT).show();
+
+        db.collection("pontosInteresse")
+                .whereEqualTo("categoria", nomeCategoria)
+                .get()
+                .addOnSuccessListener(queryDocumentSnapshots -> {
+
+                    List<PontoSalvo> listaSalvos = new ArrayList<>();
+
+                    for (QueryDocumentSnapshot document : queryDocumentSnapshots) {
+                        PontoSalvo ponto = document.toObject(PontoSalvo.class);
+
+                        ponto.idFirebase = document.getId();
+
+                        listaSalvos.add(ponto);
+                    }
+
+                    if (listaSalvos.isEmpty()) {
+                        Toast.makeText(MainActivity.this, "Nenhum(a) " + nomeCategoria + " salvo(a) ainda.", Toast.LENGTH_SHORT).show();
+                    }
+
+                    LocaisAdapter adapter = new LocaisAdapter(listaSalvos, new LocaisAdapter.OnItemClickListener() {
+                        //Clique curto
+                        @Override
+                        public void onItemClick(PontoSalvo local) {
+                            preencherCamposComLocal(local);
+                        }
+
+                        //Clique longo
+                        @Override
+                        public void onItemLongClick(PontoSalvo local) {
+                            excluirDoFirebase(local);
+                        }
+                    });
+
+                    rvPontosInteresse.setLayoutManager(new LinearLayoutManager(MainActivity.this));
+                    rvPontosInteresse.setAdapter(adapter);
+
+                })
+                .addOnFailureListener(e -> {
+                    Log.e("Firebase", "Erro ao buscar locais salvos", e);
+                    Toast.makeText(MainActivity.this, "Erro ao consultar banco de dados.", Toast.LENGTH_SHORT).show();
+                });
+    }
+
+    private void excluirDoFirebase(PontoSalvo local) {
+        db.collection("pontosInteresse").document(local.idFirebase)
+                .delete()
+                .addOnSuccessListener(aVoid -> {
+                    Toast.makeText(MainActivity.this, "Local excluído com sucesso!", Toast.LENGTH_SHORT).show();
+
+                    if (localSelecionado != null && local.idFirebase.equals(localSelecionado.idFirebase)) {
+                        localSelecionado = null;
+                        edtObservacao.setText("");
+                        txtCoordenadasPoi.setText("Coordenadas: Selecione um local na lista");
+                    }
+
+                    buscarLocaisSalvosNoFirebase();
+                })
+                .addOnFailureListener(e -> {
+                    Log.e("Firebase", "Erro ao excluir documento", e);
+                    Toast.makeText(MainActivity.this, "Erro ao tentar excluir.", Toast.LENGTH_SHORT).show();
+                });
     }
 }

@@ -6,15 +6,23 @@ import android.view.ViewGroup;
 import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
-import com.example.af.dto.OverpassElement;
+import com.example.af.dto.PontoSalvo;
 import java.util.List;
 
 public class LocaisAdapter extends RecyclerView.Adapter<LocaisAdapter.LocalViewHolder> {
 
-    private List<OverpassElement> listaLocais;
+    private List<PontoSalvo> listaLocais;
+    private OnItemClickListener listener;
 
-    public LocaisAdapter(List<OverpassElement> listaLocais) {
+    // Interface para a MainActivity escutar os cliques
+    public interface OnItemClickListener {
+        void onItemClick(PontoSalvo local);
+        void onItemLongClick(PontoSalvo local); // Preparado para o Delete no futuro
+    }
+
+    public LocaisAdapter(List<PontoSalvo> listaLocais, OnItemClickListener listener) {
         this.listaLocais = listaLocais;
+        this.listener = listener;
     }
 
     @NonNull
@@ -27,12 +35,26 @@ public class LocaisAdapter extends RecyclerView.Adapter<LocaisAdapter.LocalViewH
 
     @Override
     public void onBindViewHolder(@NonNull LocalViewHolder holder, int position) {
-        OverpassElement local = listaLocais.get(position);
+        PontoSalvo local = listaLocais.get(position);
 
-        holder.tvNome.setText(local.getNome());
+        holder.tvNome.setText(local.nome);
 
-        String subtitulo = String.format("%s • %.1f km", local.categoriaExibicao, local.distanciaKm);
+        String subtitulo = String.format("%s • Lat: %.4f | Lon: %.4f",
+                local.categoria, local.latitude, local.longitude);
         holder.tvDetalhes.setText(subtitulo);
+
+        holder.itemView.setOnClickListener(v -> {
+            if (listener != null) {
+                listener.onItemClick(local);
+            }
+        });
+
+        holder.itemView.setOnLongClickListener(v -> {
+            if (listener != null) {
+                listener.onItemLongClick(local);
+            }
+            return true;
+        });
     }
 
     @Override

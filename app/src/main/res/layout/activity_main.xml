@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.constraintlayout.widget.ConstraintLayout
-    xmlns:android="http://schemas.android.com/apk/res/android"
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://tools.android.com/tools"
     android:id="@+id/main"
@@ -13,8 +12,8 @@
         android:id="@+id/tvTituloEndereco"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="Endereço"
-        android:textSize="18sp"
+        android:text="Sua Localização"
+        android:textSize="16sp"
         android:textStyle="bold"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent" />
@@ -23,77 +22,98 @@
         android:id="@+id/tvRua"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_marginTop="12dp"
-        android:text="Rua: Carregando..."
-        android:textSize="16sp"
+        android:layout_marginTop="4dp"
+        android:text="Rua: Aguardando GPS..."
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@id/tvTituloEndereco" />
 
-    <TextView
-        android:id="@+id/tvBairro"
+    <LinearLayout
+        android:id="@+id/linhaEndereco1"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
-        android:text="Bairro: Carregando..."
-        android:textSize="16sp"
+        android:layout_marginTop="4dp"
+        android:orientation="horizontal"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/tvRua" />
+        app:layout_constraintTop_toBottomOf="@id/tvRua">
 
-    <TextView
-        android:id="@+id/tvCidade"
+        <TextView android:id="@+id/tvBairro" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="Bairro: —" />
+        <TextView android:id="@+id/tvCidade" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="Cidade: —" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/linhaEndereco2"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
-        android:text="Cidade: Carregando..."
-        android:textSize="16sp"
+        android:layout_marginTop="4dp"
+        android:orientation="horizontal"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/tvBairro" />
+        app:layout_constraintTop_toBottomOf="@id/linhaEndereco1">
+
+        <TextView android:id="@+id/tvEstado" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="Estado: —" />
+        <TextView android:id="@+id/tvCep" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="CEP: —" />
+    </LinearLayout>
 
     <TextView
-        android:id="@+id/tvEstado"
-        android:layout_width="0dp"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
-        android:text="Estado: Carregando..."
-        android:textSize="16sp"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/tvCidade" />
-
-    <TextView
-        android:id="@+id/tvCep"
-        android:layout_width="0dp"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
-        android:text="CEP: Carregando..."
-        android:textSize="16sp"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/tvEstado" />
-
-    <Button
-        android:id="@+id/btnBuscarLocais"
-        android:layout_width="0dp"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="24dp"
-        android:text="Buscar Pontos de Interesse"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/tvCep" />
-
-    <TextView
-        android:id="@+id/tvTituloLista"
+        android:id="@+id/tvTituloPoi"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginTop="24dp"
-        android:text="Locais de Interesse Próximos"
-        android:textSize="18sp"
+        android:layout_marginTop="16dp"
+        android:text="Ponto de Interesse"
+        android:textSize="16sp"
         android:textStyle="bold"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/btnBuscarLocais" />
+        app:layout_constraintTop_toBottomOf="@id/linhaEndereco2" />
+
+    <TextView
+        android:id="@+id/tvCoordenadasPoi"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:text="Coordenadas: Selecione um local na lista"
+        android:textColor="@android:color/holo_blue_dark"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/tvTituloPoi" />
+
+    <Spinner
+        android:id="@+id/spinnerCategoria"
+        android:layout_width="0dp"
+        android:layout_height="48dp"
+        android:layout_marginTop="8dp"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/tvCoordenadasPoi" />
+
+    <EditText
+        android:id="@+id/etObservacao"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:hint="Observação (obrigatório para salvar)"
+        android:inputType="textMultiLine"
+        android:minLines="1"
+        android:maxLines="2"
+        android:textSize="14sp"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/spinnerCategoria" />
+
+    <LinearLayout
+        android:id="@+id/layoutBotoes"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:orientation="horizontal"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/etObservacao">
+
+        <Button android:id="@+id/btnBuscarProximos" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginEnd="4dp" android:text="Próximos" android:textSize="12sp" />
+        <Button android:id="@+id/btnBuscarSalvos" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginEnd="4dp" android:text="Salvos" android:textSize="12sp" />
+        <Button android:id="@+id/btnSalvar" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:backgroundTint="@android:color/holo_green_dark" android:text="Salvar" android:textSize="12sp" />
+    </LinearLayout>
 
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/rvPontosInteresse"
@@ -104,7 +124,7 @@
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/tvTituloLista"
-        tools:listitem="@android:layout/simple_list_item_1" />
+        app:layout_constraintTop_toBottomOf="@id/layoutBotoes"
+        tools:listitem="@android:layout/simple_list_item_2" />
 
 </androidx.constraintlayout.widget.ConstraintLayout>
